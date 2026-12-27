@@ -61,6 +61,19 @@ await withDatabase(async pool => {
   assert.deepEqual(last.map(r => r.status).sort(), ['claimed','quota'])
   console.log('✓ Private translation cache, concurrent reservations and rolling free budget')
 
+  // The hosted PostgreSQL 17 PL/pgSQL parser rejects p.strict. The newer
+  // embedded parser permits it, so verify the installed definitions as well.
+  const accessors = await snapshot(`
+    select prosrc from pg_proc where oid in (
+      'mot_private.read_poll(mot_private.polls,boolean,boolean)'::regprocedure,
+      'public.cast_vote(uuid,uuid[],text,text)'::regprocedure,
+      'public.generate_codes(uuid,integer)'::regprocedure
+    )`)
+  assert.equal(accessors.length, 3)
+  for (const {prosrc} of accessors) {
+    assert.doesNotMatch(prosrc, /\bp\.strict\b/i)
+    assert.match(prosrc, /p\."strict"/)
+  }
   const tables = await snapshot(`
     select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'mot_private' and c.relkind = 'r'`)

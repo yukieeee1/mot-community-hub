@@ -17,6 +17,8 @@
 
 在 Supabase 的 **SQL Editor** 中，以项目所有者权限打开 **New query**。完整粘贴并执行 [20261227000100_mot.sql](../supabase/migrations/20261227000100_mot.sql)，包括头尾的事务语句。该文件适合空项目，只执行一次。记录已执行的文件名，未来更新按文件名顺序只执行新增迁移。手工运行 SQL 不会同步 Supabase CLI 的迁移历史。
 
+新项目继续按顺序执行 [翻译配额迁移](../supabase/migrations/20261227202654_mot_translation_budget.sql) 与 [PostgreSQL 17 投票字段兼容迁移](../supabase/migrations/20261227212003_quote_poll_strict_field.sql)。已有项目只执行尚未应用的增量迁移，不要重复初始化。翻译函数部署步骤见 [自动翻译](TRANSLATION.md)。
+
 迁移在 `mot_private` 中建立业务表，开启行级安全策略（RLS），并撤销浏览器角色的表访问权限。前端通过 `public` 下的指定函数（RPC）调用业务逻辑。R5 与 R4 在网站上也无法直接查询私有表。
 
 在 SQL Editor 中运行这段只读检查。
