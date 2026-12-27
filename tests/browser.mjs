@@ -22,6 +22,7 @@ const port = 4175
 const url = 'http://127.0.0.1:' + port + base
 const sessions = new Map()
 const translated = []
+let rejectedToken, refreshes = 0
 
 function session(id, email) {
   const now = Math.floor(Date.now() / 1000)
@@ -49,6 +50,8 @@ async function handleRequest(pool, route) {
   const body = req.postDataJSON() ?? {}
   if (path === '/functions/v1/mot-translate') {
     if (sessions.get(token) !== admin) return json({ code: 'denied' }, 403)
+    if (!rejectedToken) rejectedToken = token
+    if (rejectedToken === token) return json({code:'session'},401)
     translated.push(body)
     if (body.title === 'Offline') return json({code:'unconfigured'},503)
     return json({code:'ok',translation:{
@@ -57,6 +60,10 @@ async function handleRequest(pool, route) {
     }})
   }
   if (path === '/auth/v1/token') {
+    if (body.refresh_token && rejectedToken) {
+      refreshes++
+      return json(session(admin, email))
+    }
     return body.email === email && body.password === password
       ? json(session(admin, email))
       : json({ code: 'invalid_credentials', message: 'Invalid credentials' }, 400)
@@ -116,6 +123,7 @@ async function testFlow(pool, browser) {
   await field('Option 2').last().fill('周日')
   await button('Auto Translate').click()
   await panel.getByText('Translation complete ♡').waitFor()
+  assert.equal(refreshes,1)
   assert.equal(translated.length, 15)
   assert.equal(translated.some(t => t.target === 'zh-CN'), false)
   assert.equal(await panel.locator('progress').getAttribute('value'), '16')
@@ -202,6 +210,16 @@ async function testFlow(pool, browser) {
   await button('New announcement').waitFor()
   const [{ list }] = await asUser(pool, null, 'select public.list_notices() as list')
   assert.equal(Object.keys(list.find(n => n.title === 'News').translations).length,16)
+  await member.reload()
+  await member.getByText('News',{exact:true}).waitFor()
+  await member.locator('.pick-language').click()
+  await member.locator('dialog').getByText('日本語',{exact:true}).click()
+  await member.getByText('ja draft',{exact:true}).waitFor()
+  await member.reload()
+  await member.getByText('ja draft',{exact:true}).waitFor()
+  assert.equal(translated.length,33)
+  assert.equal(refreshes,1)
+  console.log('✓ JWT renewal, saved announcement on language switch and reload, no provider calls')
   console.log('✓ Manual preservation, single retranslation, mobile announcements and missing credentials')
   await button('Sign out').click()
   await button('Sign in').waitFor()

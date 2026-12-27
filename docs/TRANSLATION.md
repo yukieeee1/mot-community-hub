@@ -18,3 +18,10 @@
 ## 维护
 
 现有生产项目已应用增量迁移。新环境在主迁移之后应用 20261227202654_mot_translation_budget.sql，再从仓库根目录执行 supabase functions deploy mot-translate --project-ref YOUR_PROJECT_REF。函数通过 Auth 用户端点验证访问令牌并使用调用者身份检查 admin_me。配额函数只允许 service_role 执行，使用 Supabase 自动注入的服务端凭据。修改 Pages 域名时同步更新 handler.ts 中的 CORS 来源。运行 npm run verify 测试，测试不会调用 Azure。
+
+## 排查翻译提示
+
+- **Translation unavailable** 表示当前语言没有已保存的译文。切换语言只读取数据库。R4/R5 需在公告或投票编辑器选对原文语言，点击一键自动翻译，检查目标语言和选项后保存。只发布原文不会自动生成译文。
+- Pages 每次部署会以 MOT-Pages-Release-Check 标识发送一次无登录 POST，参数为 check=pages-anonymous-denial。此次 401 是预期的权限检查。
+- 函数日志仅记录失败阶段和状态码。missing_bearer 表示没有访问令牌，auth_user 或 admin_jwt 表示登录验证失败，admin_role 表示管理员检查未通过。前端仅在会话 401 时刷新并重试一次。
+- Global 单服务使用 global，函数省略区域头。区域资源按实际区域码发送。Azure 返回的 401 在函数日志为 azure_auth，浏览器收到 502。此时检查资源和密钥是否对应，勿把密钥放入前端或诊断截图。

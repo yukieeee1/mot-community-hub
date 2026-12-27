@@ -9,7 +9,7 @@ assert.equal(new URL(url).protocol, 'https:')
 async function request(path, method = 'POST') {
   return fetch(new URL(path, url), {
     method, redirect: 'error', signal: AbortSignal.timeout(15_000),
-    headers: { apikey, 'Content-Type': 'application/json' },
+    headers: { apikey, 'Content-Type': 'application/json', 'User-Agent': 'MOT-Pages-Release-Check/1.0' },
     body: method === 'POST' ? '{}' : undefined,
   })
 }
@@ -38,7 +38,7 @@ if (auth.ok) {
   console.warn('::warning::Check sign-in options manually in Supabase Authentication.')
 }
 
-const translator = await request('/functions/v1/mot-translate')
+const translator = await request('/functions/v1/mot-translate?check=pages-anonymous-denial')
 assert.equal(translator.status, 401, 'Translator must reject requests without a login')
 assert.equal((await translator.json()).code, 'denied')
 console.log('Translation endpoint active and anonymous request denied')

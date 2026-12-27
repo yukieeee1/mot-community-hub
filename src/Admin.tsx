@@ -220,6 +220,39 @@ function includes(query: string, ...parts: string[]) {
   return parts.join(' ').toLowerCase().includes(query.trim().toLowerCase())
 }
 
+// Use only the admin session. Retry once and only for pre-translation JWT rejection.
+async function requestTranslation(body: Translation & { source: Lang; target: Lang; force: boolean }, signal: AbortSignal) {
+  if (!adminClient) return { data: null, code: 'session' }
+  const client = adminClient
+  const current = await client.auth.getSession()
+  const session = current.data.session
+  if (!session || session.user.is_anonymous || signal.aborted) return { data: null, code: 'session' }
+
+  async function send(token: string) {
+    const { data, error } = await client.functions.invoke<{ translation: Translation }>('mot-translate', {
+      headers: { Authorization: 'Bearer ' + token }, body, signal, timeout: 45000,
+    })
+    if (!error) return { data, code: 'ok' }
+    const response = error.context
+    if (!(response instanceof Response)) return { data: null, code: 'failed' }
+    const detail = await response.json().catch(() => null)
+    return { data: null, code: response.status === 401 ? 'session' : detail?.code || 'failed' }
+  }
+
+  const first = await send(session.access_token)
+  if (first.code !== 'session' || signal.aborted) return first
+  const { data } = await client.auth.refreshSession()
+  if (!data.session || data.session.user.id !== session.user.id || signal.aborted) return first
+  return send(data.session.access_token)
+}
+
+function confirmLanguages(item: Pick<Content,'lang'|'translations'>, a: Labels) {
+  const absent = languages.filter(l => l !== item.lang && !item.translations[l])
+  return !absent.length || window.confirm([
+    a.missingLanguages, absent.map(l => names[l]).join(' · '), a.confirm,
+  ].join('\n'))
+}
+
 // The same editor handles translated announcements and poll text. Option positions
 // must stay aligned across every locale when an option is added or removed.
 type Content = Translation & { lang: Lang; translations: Translations }
@@ -259,20 +292,18 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
         if (controller.signal.aborted) return
         setCurrent(target)
         // Explicit projection: never spread a poll, ballot, admin record or mail into a request.
-        const { data, error } = await adminClient.functions.invoke('mot-translate', {
-          body: { source: lang, target, title: value.title.trim(), body: value.body.trim(),
-            options: options?.map(o => o.trim()), force: !!single },
-          signal: controller.signal, timeout: 45000,
-        })
+        const { data, code } = await requestTranslation({
+          source: lang, target, title: value.title.trim(), body: value.body.trim(),
+          options: options?.map(o => o.trim()), force: !!single,
+        }, controller.signal)
         if (controller.signal.aborted) return
-        if (error || !data?.translation) {
-          const code = error?.context instanceof Response
-            ? (await error.context.json().catch(() => null))?.code : undefined
+        if (!data?.translation) {
           if (code === 'manual') {
             failed.push(target)
             continue
           }
-          setError((code === 'unconfigured' ? a.noTranslator :
+          setError((code === 'session' ? a.signIn : code === 'denied' ? t.denied :
+            code === 'azure_auth' ? a.azureAuth : code === 'unconfigured' ? a.noTranslator :
             code === 'quota' || code === 'limited' ? a.translationLimit : a.translationError) +
             ' · ' + names[target])
           return
@@ -569,6 +600,7 @@ function PollDetails({ poll, edit, back, reload }: {
   const visibility = poll.visibility === 'admins' ? a.private : a[poll.visibility]
   const results = poll.results === 'closed' ? a.after : a[poll.results]
   function manage(action: 'publish' | 'extend' | 'close' | 'delete', label: string) {
+    if (action === 'publish' && !confirmLanguages(poll, a)) return
     if (action === 'delete' || action === 'close') {
       if (!window.confirm([label, poll.title, a.confirm].join('\n'))) return
     }
@@ -819,6 +851,7 @@ function Notices() {
         return !filtered.length ? <Empty/> : filtered.map(notice => <article key={notice.id} className="ad-card ad-stack">
           <small>{format(notice.created_at)} · {names[notice.lang]}</small>
           <h3 dir="auto">{notice.title}</h3>
+          <small>{a.translation} <bdi dir="ltr">{Object.keys(notice.translations).length}/{languages.length - 1}</bdi></small>
           <p className="ad-body" dir="auto">{notice.body}</p>
           <div className="ad-row">
             <button disabled={busy} onClick={() => setEditing(notice)}><Pencil/>{a.edit}</button>
@@ -850,6 +883,7 @@ function NoticeEditor({ notice, reply, done, cancel }: {
   return <form className="ad-card ad-stack" onSubmit={e => {
     e.preventDefault()
     if (translating) return
+    if (!reply && !confirmLanguages(value, a)) return
     if (reply && !window.confirm(a.privacy + '\n' + a.confirm)) return
     void run(async () => {
       await adminRpc('save_notice', { p_id: notice?.id ?? null, p_data: value })
