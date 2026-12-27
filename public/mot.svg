@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 314 134">
+ <defs>
+  <linearGradient id="fluff" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".6" stop-color="#fffdfd"/><stop offset="1" stop-color="#ffe0ed"/>
+  </linearGradient>
+  <linearGradient id="jam" x2=".08" y2="1">
+   <stop stop-color="#ffa3c1"/><stop offset=".49" stop-color="#ff87ac"/><stop offset="1" stop-color="#ff648e"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".1" y2="1">
+   <stop stop-color="#fff3ac"/><stop offset="1" stop-color="#ffbf4f"/>
+  </linearGradient>
+  <g id="wing" stroke-linejoin="round">
+   <path d="M62 70Q36 68 15 50C3 40 1 73 20 84 13 92 24 103 35 103Q34 119 65 112Z" stroke="white" stroke-width="8" fill="#fff"/>
+   <path d="M62 70Q36 68 15 50C3 40 1 73 20 84 13 92 24 103 35 103Q34 119 65 112Z" fill="url(#fluff)" stroke="#f7a3bc" stroke-width="3.6"/>
+   <path d="M20 84Q25 87 32 88M35 103L42 104" fill="none" stroke="#f7a3bc" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+  <path id="m" d="M55 98L61 54Q63 41 76 42Q83 42 88 53L96 70L107 49Q113 36 125 41Q134 44 134 56L134 96C134 112 112 113 112 97L113 81L105 96Q96 111 87 97L79 82L77 101C75 115 53 114 55 98Z"/>
+  <path id="o" fill-rule="evenodd" d="M138 75C138 27 212 25 212 75C212 126 138 126 138 75ZM175 91C145 74 162 55 175 68C188 55 205 74 175 91Z"/>
+  <path id="t" d="M218 45Q205 43 204 56Q203 68 216 69L225 70L222 99C221 116 246 118 247 101L249 72L260 73Q272 74 273 62Q274 51 262 50Z"/>
+  <g id="word"><use xlink:href="#m"/><use xlink:href="#o"/><use xlink:href="#t"/></g>
+ </defs>
+ <use xlink:href="#wing" y="3"/><use xlink:href="#wing" transform="translate(314 3) scale(-1 1)"/>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <use xlink:href="#word" stroke="white" stroke-width="19" fill="white" transform="translate(0 3)"/>
+  <use xlink:href="#word" stroke="#e65783" stroke-width="7" fill="#e65783" transform="translate(0 5)"/>
+  <use xlink:href="#word" stroke="#ef5a87" stroke-width="6" fill="#ffacc4"/>
+  <use xlink:href="#word" fill="url(#jam)"/>
+  <path d="M67 65l1-8q1-8 8-7m38 0q4-5 9-2m27 17q4-12 18-15m47 4 15 1" stroke="#ffdce7" stroke-width="5" fill="none"/>
+  <g transform="translate(138 4) rotate(-8 18 20)">
+   <path d="M3 13L12 34Q27 31 43 34L52 13L37 21L27 5L17 21Z" stroke="#fff" stroke-width="12" fill="white"/>
+   <path d="M3 13L12 34Q27 31 43 34L52 13L37 21L27 5L17 21Z" stroke="#f09c4b" stroke-width="3" fill="url(#gold)"/>
+   <g fill="#ffe073" stroke="#f6aa4b" stroke-width="2"><circle cx="3" cy="13" r="4"/><circle cx="52" cy="13" r="4"/><circle cx="27" cy="5" r="4"/></g>
+   <path d="M27 29Q17 22 27 23Q37 22 27 29" fill="#ff87a5"/>
+  </g>
+ </g>
+</svg>

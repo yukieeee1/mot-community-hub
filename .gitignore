@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.tsbuildinfo
+*.log
+coverage/
+test-results/
+.playwright/
+.supabase/
+supabase/.temp/
+.DS_Store

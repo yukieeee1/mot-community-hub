@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 230 155" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <path id="wing" d="M58 52C34 53 21 36 14 31C7 26 2 49 19 63C10 71 22 83 32 84Q34 102 61 95Z"/>
+  <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#fff5f7"/><stop offset="1" stop-color="#ffebef"/></linearGradient>
+  <linearGradient id="seal" x2=".3" y2="1"><stop stop-color="#ffacc4"/><stop offset="1" stop-color="#ff6288"/></linearGradient>
+ </defs>
+ <g fill="white" stroke="#e698ac" stroke-width="4.4">
+  <g id="left"><use xlink:href="#wing"/><path d="M19 63l12 6M32 84l9 2" fill="none"/></g>
+  <use xlink:href="#left" transform="translate(230) scale(-1 1)"/>
+  <rect x="45" y="32" width="140" height="102" rx="15" fill="url(#paper)"/>
+  <path d="M50 128L106 80Q115 70 125 80L180 128" fill="#fff4f4"/>
+  <path d="M46 48Q45 32 61 32H169Q185 32 184 48L126 91Q115 100 104 91Z"/>
+  <path d="M115 111C65 79 103 56 115 77C127 56 165 79 115 111Z" stroke="#ed6d92" fill="url(#seal)"/>
+  <path d="M99 84Q99 79 104 79" stroke="white" fill="none"/>
+ </g>
+</svg>
