@@ -31,16 +31,9 @@ jobs:
         env:
           CHROME_BIN: /usr/bin/google-chrome
 
-      - name: Report missing deployment configuration
-        if: github.event_name != 'pull_request' && (vars.VITE_SUPABASE_URL == '' || vars.VITE_SUPABASE_PUBLISHABLE_KEY == '')
-        run: |
-          echo "::warning::Deployment skipped. Configure the two public Supabase repository variables, then run this workflow again."
-          echo '## 静态站点尚未发布' >> "$GITHUB_STEP_SUMMARY"
-          echo '在 Settings → Secrets and variables → Actions → Variables 填写 VITE_SUPABASE_URL 和 VITE_SUPABASE_PUBLISHABLE_KEY，在 Pages 选择 GitHub Actions，然后重新手动运行此工作流。' >> "$GITHUB_STEP_SUMMARY"
-
   build:
     needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -53,11 +46,14 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build with public Supabase configuration
-        run: npm run build
+        run: |
+          npm run build
+          node scripts/check-cloud.mjs
         env:
+          # Public browser values only. Forks must supply their own pair of variables.
           MOT_REQUIRE_CONFIG: '1'
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || github.repository == 'yukieeee1/mot-community-hub' && 'https://fumdpfnncqkdtrfbwsex.supabase.co' || '' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || github.repository == 'yukieeee1/mot-community-hub' && 'sb_publishable_7GOYb6WEEy2uUYKmBeygcQ_Vm_kTmEu' || '' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

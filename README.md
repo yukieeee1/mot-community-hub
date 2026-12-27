@@ -2,6 +2,10 @@
 
 X Clash · MOT 联盟的多语言投票、意见函和公告网站。前端采用 React、TypeScript、Vite、响应式 CSS 和本地字体。Supabase Auth 管理匿名会话及管理账号，PostgreSQL 函数处理写入、权限和统计。GitHub Actions 构建并部署到 GitHub Pages。
 
+## 此仓库的生产设置
+
+`yukieeee1/mot-community-hub` 已绑定 MOT 的 Supabase 项目。原始项目的建表迁移已执行，无需重复操作。GitHub Actions 只在原始仓库中使用公开 URL 和浏览器专用的 Publishable key。其他仓库请自行配置下面的两个变量。部署前会只读检查公开投票、公告 API 和访客无法读取收件箱，并提示匿名登录设置。登录选项和首个管理账号仍需要项目所有者核实。
+
 ## 首次上线
 
 1. 按 [Supabase 初始化与首位 R5 指南](docs/SUPABASE.md) 创建专用项目、启用匿名登录和邮箱密码登录，执行 [SQL 迁移](supabase/migrations/20261227000100_mot.sql)，建立并核实首位 R5。
@@ -18,14 +22,14 @@ X Clash · MOT 联盟的多语言投票、意见函和公告网站。前端采�
 
 ### 2. 配置仓库变量和 Pages
 
-在 **Settings → Secrets and variables → Actions → Variables → New repository variable** 各建一个变量。
+若要使用其他 Supabase 项目或轮换公开配置，可在 **Settings → Secrets and variables → Actions → Variables → New repository variable** 各建一个变量。
 
 | 名称 | 内容 |
 | --- | --- |
 | `VITE_SUPABASE_URL` | Supabase Project URL，如 `https://YOUR_PROJECT_REF.supabase.co` |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | 与该 URL 对应的 `sb_publishable_…`，也支持旧版 `anon` |
 
-这两个值可以从浏览器读取。不要使用 `sb_secret_…`、`service_role`、数据库密码或个人访问令牌。缺少任一变量时，验证作业会提示配置，构建和部署作业会跳过。构建会拒绝非公开类型的密钥。变量变动后需重新运行部署。
+这两个值可以从浏览器读取。不要使用 `sb_secret_…`、`service_role`、数据库密码或个人访问令牌。同名仓库变量优先于原站默认值。构建会拒绝非公开类型的密钥。变量变动后需重新运行部署。
 
 在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。若空仓库暂时没有此选项，先推送再设置，之后在 **Actions** 中重新运行流程。检查仓库允许 GitHub 官方 Actions 运行，且 `github-pages` 环境允许 `main` 分支发布。
 
