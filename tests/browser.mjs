@@ -190,7 +190,7 @@ async function testFlow(pool, browser) {
   await field('Message').fill('Example announcement')
   await button('Auto Translate').click()
   await panel.getByText(/Azure Translator is not configured/).waitFor()
-  assert.equal(await field('Message').inputValue(),'Example announcement')
+  assert.equal(await panel.locator('textarea[lang="en"]').inputValue(),'Example announcement')
   assert.ok(await button('Publish').isEnabled())
   await field('Title').fill('News')
   await button('Auto Translate').click()

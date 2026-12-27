@@ -233,6 +233,7 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
   const [current, setCurrent] = useState<Lang>()
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [singleTarget, setSingleTarget] = useState<Lang>()
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
   const targets = languages.filter(l => l !== lang)
@@ -247,6 +248,7 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
     if (single && !window.confirm(names[single] + ' · ' + a.replaceTranslation)) return
     const controller = new AbortController()
     active.current = controller
+    setSingleTarget(single)
     setTranslating(true)
     setError('')
     setSuccess(false)
@@ -288,7 +290,13 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
       setTranslating(false)
     }
   }
+  function clearStatus() {
+    setSuccess(false)
+    setError('')
+    setSingleTarget(undefined)
+  }
   function resizeOptions(remove?: number) {
+    clearStatus()
     const resize = (list: string[]) => remove === undefined
       ? [...list, ''] : list.filter((_, i) => i !== remove)
     const next = { ...translations }
@@ -328,7 +336,12 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
       {entry.options && !unique(entry.options) && <p role="alert" className="ad-error">{a.duplicate}</p>}
     </>
   }
-  return <div className="ad-stack">
+  const status = <>
+    <div role="status">{current ? a.translating + ' · ' + names[current] :
+      success && a.translationDone}</div>
+    {error && <p className="ad-error" role="alert">{error}</p>}
+  </>
+  return <div className="ad-stack" onChange={clearStatus}>
     <label>{a.original}
       <select value={lang} onChange={e => update({ ...value, lang: e.target.value as Lang })}>
         {languages.map(l => <option key={l} value={l} disabled={used.includes(l)}>{names[l]}</option>)}
@@ -346,9 +359,7 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
       </div>
       <progress max={targets.length} value={count} aria-label={a.translation}/>
       <small>{a.autoHint}</small>
-      <div role="status">{current ? a.translating + ' · ' + names[current] :
-        success && a.translationDone}</div>
-      {error && <p className="ad-error" role="alert">{error}</p>}
+      {!singleTarget && status}
     </section>}
     {used.map(l => <section className="ad-inset ad-stack" key={l}>
       <div className="ad-row ad-spread">
@@ -357,10 +368,12 @@ function TextEditor({ value, update, setTranslating, manualOnly }: {
           onClick={() => void translate(l)}><RefreshCw/>{a.retranslate}</button>}
         <button type="button" onClick={() => {
           const next = { ...translations }
+          clearStatus()
           delete next[l]
           update({ ...value, translations: next })
         }}><Trash2/>{a.delete}</button>
       </div>
+      {singleTarget === l && status}
       {fields(l, translations[l]!)}
     </section>)}
     {used.length + 1 < languages.length && <label>
