@@ -76,6 +76,7 @@ export default {
   send: "Gửi thư",
   delivered: "Thư của bạn đã đến nơi an toàn. Cảm ơn bạn đã giúp MOT phát triển ♡",
   another: "Viết thư khác",
+  anonymousDisabled: "Chưa gửi được. Tính năng đăng nhập ẩn danh đang tắt. Hãy nhờ quản trị viên liên minh bật tính năng này rồi thử lại trên trang này.",
   noConfig: "Cơ sở dữ liệu cộng đồng chưa được kết nối. Vui lòng liên hệ quản trị viên liên minh.",
   duplicate: "Bạn đã tham gia cuộc bỏ phiếu này.",
   badCode: "Mã bỏ phiếu không hợp lệ hoặc đã được sử dụng.",

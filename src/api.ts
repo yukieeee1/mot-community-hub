@@ -51,6 +51,7 @@ export function errorText(error: unknown, t: Copy) {
   const dict: Record<string,keyof Copy> = {
     NO_CONFIG:'noConfig', DUPLICATE_VOTE:'duplicate', INVALID_CODE:'badCode', POLL_CLOSED:'inactive',
     NOT_FOUND:'missing', FORBIDDEN:'denied', RATE_LIMIT:'rate', INVALID_INPUT:'invalid', POLL_LOCKED:'locked',
+    anonymous_provider_disabled:'anonymousDisabled', signup_disabled:'anonymousDisabled',
     invalid_credentials:'loginError', email_not_confirmed:'loginError', over_request_rate_limit:'rate'
   }
   const message = e?.message || ''

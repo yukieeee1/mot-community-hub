@@ -76,6 +76,7 @@ export default {
   send: "Nachricht senden",
   delivered: "Deine Nachricht ist sicher angekommen. Danke, dass du MOT beim Wachsen hilfst ♡",
   another: "Weitere Nachricht schreiben",
+  anonymousDisabled: "Es wurde nichts gesendet. Die anonyme Anmeldung ist deaktiviert. Bitte die Allianzleitung, sie zu aktivieren, und versuche es dann auf dieser Seite erneut.",
   noConfig: "Die Community-Datenbank ist noch nicht verbunden. Wende dich an das Admin-Team der Allianz.",
   duplicate: "Du hast hier bereits abgestimmt.",
   badCode: "Dieser Abstimmungscode ist ungültig oder wurde bereits verwendet.",

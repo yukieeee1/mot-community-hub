@@ -76,6 +76,7 @@ export default {
   send: "Kirim pesan",
   delivered: "Pesanmu sudah diterima dengan aman. Terima kasih telah membantu MOT berkembang ♡",
   another: "Tulis pesan lain",
+  anonymousDisabled: "Belum terkirim. Login anonim dinonaktifkan. Minta admin aliansi mengaktifkannya, lalu coba lagi di halaman ini.",
   noConfig: "Basis data komunitas belum terhubung. Silakan hubungi admin aliansi.",
   duplicate: "Kamu sudah memberikan suara dalam jajak pendapat ini.",
   badCode: "Kode voting tidak valid atau sudah digunakan.",

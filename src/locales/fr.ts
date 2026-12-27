@@ -76,6 +76,7 @@ export default {
   send: "Envoyer",
   delivered: "Votre message est bien arrivé. Merci d’aider MOT à grandir ♡",
   another: "Écrire un autre message",
+  anonymousDisabled: "Rien n’a été envoyé. La connexion anonyme est désactivée. Demandez à un administrateur de l’alliance de l’activer, puis réessayez sur cette page.",
   noConfig: "La base de données de la communauté n’est pas encore connectée. Contactez l’administration de l’alliance.",
   duplicate: "Vous avez déjà participé à ce vote.",
   badCode: "Ce code est incorrect ou a déjà été utilisé.",

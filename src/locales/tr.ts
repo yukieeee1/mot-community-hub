@@ -76,6 +76,7 @@ export default {
   send: "Mesaj gönder",
   delivered: "Mesajın güvenle ulaştı. MOT’un büyümesine yardımcı olduğun için teşekkürler ♡",
   another: "Yeni mesaj yaz",
+  anonymousDisabled: "Gönderilmedi. Anonim giriş devre dışı. İttifak yöneticisinden bu özelliği etkinleştirmesini isteyin, ardından bu sayfada tekrar deneyin.",
   noConfig: "Topluluk veritabanı henüz bağlı değil. İttifak yöneticisiyle iletişime geç.",
   duplicate: "Bu oylamada zaten oy verdin.",
   badCode: "Oy kodu geçersiz veya daha önce kullanılmış.",

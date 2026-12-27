@@ -76,6 +76,7 @@ export default {
   send: "送出意見",
   delivered: "你的來信已安全送達。謝謝你協助 MOT 成長 ♡",
   another: "再寫一封",
+  anonymousDisabled: "尚未送出。網站尚未啟用匿名登入，請聯絡聯盟管理員啟用後在此頁重試。",
   noConfig: "社群資料庫尚未連線，請聯絡聯盟管理員。",
   duplicate: "你已經參與過這次投票。",
   badCode: "投票碼無效或已使用。",

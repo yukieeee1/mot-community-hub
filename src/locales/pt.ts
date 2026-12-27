@@ -76,6 +76,7 @@ export default {
   send: "Enviar mensagem",
   delivered: "Sua mensagem chegou em segurança. Agradecemos por ajudar a MOT a crescer ♡",
   another: "Escrever outra mensagem",
+  anonymousDisabled: "Nada foi enviado. O acesso anônimo está desativado. Peça a um administrador da aliança para ativá-lo e tente novamente nesta página.",
   noConfig: "O banco de dados da comunidade ainda não está conectado. Entre em contato com a administração da aliança.",
   duplicate: "Você já participou desta votação.",
   badCode: "O código é inválido ou já foi usado.",

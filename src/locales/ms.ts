@@ -76,6 +76,7 @@ export default {
   send: "Hantar mesej",
   delivered: "Mesej anda telah selamat diterima. Terima kasih kerana membantu MOT berkembang ♡",
   another: "Tulis mesej lain",
+  anonymousDisabled: "Belum dihantar. Log masuk tanpa nama dinyahaktifkan. Minta pentadbir pakatan mengaktifkannya, kemudian cuba lagi di halaman ini.",
   noConfig: "Pangkalan data komuniti belum disambungkan. Sila hubungi pentadbir pakatan.",
   duplicate: "Anda sudah mengundi dalam undian ini.",
   badCode: "Kod undian tidak sah atau sudah digunakan.",

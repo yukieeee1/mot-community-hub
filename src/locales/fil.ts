@@ -76,6 +76,7 @@ export default {
   send: "Ipadala ang mensahe",
   delivered: "Ligtas na nakarating ang mensahe mo. Salamat sa pagtulong sa pag-unlad ng MOT ♡",
   another: "Sumulat muli",
+  anonymousDisabled: "Hindi naipadala. Naka-off ang anonymous na pag-sign in. Hilingin sa admin ng alyansa na i-on ito, saka subukang muli sa pahinang ito.",
   noConfig: "Hindi pa nakakonekta ang database ng komunidad. Makipag-ugnayan sa admin ng alyansa.",
   duplicate: "Nakaboto ka na rito.",
   badCode: "Hindi wasto o nagamit na ang kodigo.",

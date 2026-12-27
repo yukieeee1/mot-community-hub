@@ -25,6 +25,7 @@ export default {
   privacy: 'Only authorized admins can read your message. No login or nickname required. We do not record IP addresses or device fingerprints with feedback. Infrastructure may keep security logs.',
   send: 'Send message', delivered: 'Your message has been safely delivered. Thank you for helping MOT grow ♡',
   another: 'Write another message',
+  anonymousDisabled: "Nothing was submitted. Anonymous sign-in is disabled. Please ask an alliance admin to enable it, then try again here.",
   noConfig: 'The community database is not connected yet. Please contact the alliance admin.',
   duplicate: 'You have already voted in this poll.', badCode: 'This voting code is invalid or already used.',
   inactive: 'This poll is not open for voting.', missing: 'This page is unavailable.',
