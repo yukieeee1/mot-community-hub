@@ -1,5 +1,5 @@
-// Browser integration with the actual app and migrations. Only the Supabase
-// Auth and PostgREST HTTP boundary is emulated, entirely inside Playwright.
+// Browser integration with the actual app and migrations. The Supabase
+// Auth, translation and PostgREST boundary is emulated, entirely inside Playwright.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises'
@@ -21,6 +21,7 @@ const base = '/mot-community-hub/'
 const port = 4175
 const url = 'http://127.0.0.1:' + port + base
 const sessions = new Map()
+const translated = []
 
 function session(id, email) {
   const now = Math.floor(Date.now() / 1000)
@@ -46,6 +47,15 @@ async function handleRequest(pool, route) {
   const json = (data, status = 200) => route.fulfill({ headers, status, json: data })
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
   const body = req.postDataJSON() ?? {}
+  if (path === '/functions/v1/mot-translate') {
+    if (sessions.get(token) !== admin) return json({ code: 'denied' }, 403)
+    translated.push(body)
+    if (body.title === 'Offline') return json({code:'unconfigured'},503)
+    return json({code:'ok',translation:{
+      title:body.target + (body.force ? ' revised' : ' draft'),body:body.body,
+      options:body.options?.map(o => body.target + ' ' + o),
+    }})
+  }
   if (path === '/auth/v1/token') {
     return body.email === email && body.password === password
       ? json(session(admin, email))
@@ -104,6 +114,19 @@ async function testFlow(pool, browser) {
   await field('Title').last().fill('战斗日？')
   await field('Option 1').last().fill('周五')
   await field('Option 2').last().fill('周日')
+  await button('Auto Translate').click()
+  await panel.getByText('Translation complete ♡').waitFor()
+  assert.equal(translated.length, 15)
+  assert.equal(translated.some(t => t.target === 'zh-CN'), false)
+  assert.equal(await panel.locator('progress').getAttribute('value'), '16')
+  const section = lang => panel.locator('section.ad-inset').filter({
+    has: page.locator('input[lang="' + lang + '"]'),
+  })
+  await section('ja').getByRole('button',{name:'Retranslate'}).click()
+  await panel.locator('input[value="ja revised"]').waitFor()
+  await section('ja').getByLabel('Title').fill('Edited preview')
+  await section('fr').getByRole('button',{name:'Delete'}).click() // Exercise fallback below.
+  assert.equal(translated.at(-1).force, true)
   await button('Save draft').click()
   await button('Edit').click()
   await field('Title').first().fill('Battle day?')
@@ -115,6 +138,8 @@ async function testFlow(pool, browser) {
   const [poll] = polls
   assert.equal(poll.title, 'Battle day?')
   assert.equal(poll.status, 'active')
+  assert.equal(poll.translations.ja.title, 'Edited preview')
+  assert.deepEqual(poll.translations.ja.options, ['ja Friday','ja Sunday'])
   assert.deepEqual(poll.translations['zh-CN'].options, ['周五', '周日'])
   console.log('✓ Admin session, draft creation, translation, editing and publishing')
 
@@ -141,6 +166,7 @@ async function testFlow(pool, browser) {
   await button('Save').click()
   await panel.getByText('Saved', { exact: true }).waitFor()
   await button('Public response').click()
+  assert.equal(await button('Auto Translate').count(), 0)
   assert.equal(await field('Message').inputValue(), '')
   await field('Title').fill('Follow-up')
   await field('Message').fill('Thanks for your feedback.')
@@ -156,6 +182,27 @@ async function testFlow(pool, browser) {
   await member.locator('.news').waitFor()
   await member.getByText('Follow-up', {exact:true}).waitFor()
   await member.screenshot({ path:'test-results/community.png', fullPage:true })
+  assert.equal(translated.length,16)
+  await page.setViewportSize({width:390,height:844})
+  await button('Announcements').click()
+  await button('New announcement').click()
+  await field('Title').fill('Offline')
+  await field('Message').fill('Example announcement')
+  await button('Auto Translate').click()
+  await panel.getByText(/Azure Translator is not configured/).waitFor()
+  assert.equal(await field('Message').inputValue(),'Example announcement')
+  assert.ok(await button('Publish').isEnabled())
+  await field('Title').fill('News')
+  await button('Auto Translate').click()
+  await panel.getByText('Translation complete ♡').waitFor()
+  assert.equal(translated.length,33)
+  assert.ok(translated.every(t => !('notes' in t || 'translations' in t)))
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true)
+  await button('Publish').click()
+  await button('New announcement').waitFor()
+  const [{ list }] = await asUser(pool, null, 'select public.list_notices() as list')
+  assert.equal(Object.keys(list.find(n => n.title === 'News').translations).length,16)
+  console.log('✓ Manual preservation, single retranslation, mobile announcements and missing credentials')
   await button('Sign out').click()
   await button('Sign in').waitFor()
   assert.deepEqual(errors, [])

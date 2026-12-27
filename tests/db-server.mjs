@@ -12,6 +12,7 @@ const migrations = new URL('../supabase/migrations/', import.meta.url)
 // the same transaction-local subject as PostgREST, without emulating GoTrue.
 const authSetup = `
   create role anon nologin;
+  create role service_role nologin;
   create role authenticated nologin;
   create schema auth;
   create table auth.users (

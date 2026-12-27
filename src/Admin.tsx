@@ -223,10 +223,71 @@ function includes(query: string, ...parts: string[]) {
 // The same editor handles translated announcements and poll text. Option positions
 // must stay aligned across every locale when an option is added or removed.
 type Content = Translation & { lang: Lang; translations: Translations }
-function TextEditor({ value, update }: { value: Content; update: (v: Content) => void }) {
+function TextEditor({ value, update, setTranslating, manualOnly }: {
+  value: Content; update: (v: Content) => void
+  setTranslating: (active: boolean) => void; manualOnly?: boolean
+}) {
   const { t, a } = useLabels()
   const { lang, translations, options } = value
   const used = Object.keys(translations) as Lang[]
+  const [current, setCurrent] = useState<Lang>()
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState(false)
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+  const targets = languages.filter(l => l !== lang)
+  const missing = targets.filter(l => !translations[l])
+  const complete = (v: Translation) => !!v.title.trim() &&
+    (!!v.body.trim() || (!!options && !value.body.trim())) &&
+    (!options || (!!v.options && v.options.every(o => o.trim()) && unique(v.options)))
+  const count = used.filter(l => complete(translations[l]!)).length
+
+  async function translate(single?: Lang) {
+    if (manualOnly || active.current || !adminClient || !complete(value)) return
+    if (single && !window.confirm(names[single] + ' · ' + a.replaceTranslation)) return
+    const controller = new AbortController()
+    active.current = controller
+    setTranslating(true)
+    setError('')
+    setSuccess(false)
+    const next = { ...translations }
+    const failed: Lang[] = []
+    try {
+      for (const target of single ? [single] : missing) {
+        if (controller.signal.aborted) return
+        setCurrent(target)
+        // Explicit projection: never spread a poll, ballot, admin record or mail into a request.
+        const { data, error } = await adminClient.functions.invoke('mot-translate', {
+          body: { source: lang, target, title: value.title.trim(), body: value.body.trim(),
+            options: options?.map(o => o.trim()), force: !!single },
+          signal: controller.signal, timeout: 45000,
+        })
+        if (controller.signal.aborted) return
+        if (error || !data?.translation) {
+          const code = error?.context instanceof Response
+            ? (await error.context.json().catch(() => null))?.code : undefined
+          if (code === 'manual') {
+            failed.push(target)
+            continue
+          }
+          setError((code === 'unconfigured' ? a.noTranslator :
+            code === 'quota' || code === 'limited' ? a.translationLimit : a.translationError) +
+            ' · ' + names[target])
+          return
+        }
+        next[target] = data.translation
+        update({ ...value, translations: { ...next } })
+      }
+      if (failed.length) setError(a.translationError + ' · ' + failed.map(l => names[l]).join(', '))
+      else setSuccess(true)
+    } catch {
+      if (!controller.signal.aborted) setError(a.translationError)
+    } finally {
+      active.current = null
+      setCurrent(undefined)
+      setTranslating(false)
+    }
+  }
   function resizeOptions(remove?: number) {
     const resize = (list: string[]) => remove === undefined
       ? [...list, ''] : list.filter((_, i) => i !== remove)
@@ -277,9 +338,23 @@ function TextEditor({ value, update }: { value: Content; update: (v: Content) =>
     {options && options.length < 12 && <button type="button" onClick={() => resizeOptions()}>
       <Plus/>{a.option}
     </button>}
+    {!manualOnly && <section className="ad-auto">
+      <div className="ad-row ad-spread">
+        <button className="ad-primary" type="button" disabled={!complete(value) || !missing.length}
+          onClick={() => void translate()}><Languages/>{a.autoTranslate}</button>
+        <strong aria-live="polite">{a.translation} <bdi dir="ltr">{count}/{targets.length}</bdi></strong>
+      </div>
+      <progress max={targets.length} value={count} aria-label={a.translation}/>
+      <small>{a.autoHint}</small>
+      <div role="status">{current ? a.translating + ' · ' + names[current] :
+        success && a.translationDone}</div>
+      {error && <p className="ad-error" role="alert">{error}</p>}
+    </section>}
     {used.map(l => <section className="ad-inset ad-stack" key={l}>
       <div className="ad-row ad-spread">
         <h3><Languages/>{names[l]}</h3>
+        {!manualOnly && <button type="button" disabled={!complete(value)}
+          onClick={() => void translate(l)}><RefreshCw/>{a.retranslate}</button>}
         <button type="button" onClick={() => {
           const next = { ...translations }
           delete next[l]
@@ -371,6 +446,7 @@ function PollEditor({ poll, cancel, done }: {
 }) {
   const { t, a, lang } = useLabels()
   const [form, setForm] = useState(() => initialPoll(lang, poll))
+  const [translating, setTranslating] = useState(false)
   const { busy, run, message } = useAction()
   const draft = !poll || poll.status === 'draft'
   const duplicates = [form, ...Object.values(form.translations)].some(v => !unique(v.options!))
@@ -380,6 +456,7 @@ function PollEditor({ poll, cancel, done }: {
   }
   return <form className="ad-card ad-stack" onSubmit={e => {
     e.preventDefault()
+    if (translating) return
     if (timeInvalid || duplicates) return
     void run(async () => {
       const id = await adminRpc('save_poll', {
@@ -392,8 +469,9 @@ function PollEditor({ poll, cancel, done }: {
       done(id)
     })
   }}>
+    <fieldset className="ad-edit ad-stack" disabled={translating || busy}>
     <div className="ad-row ad-spread"><h2>{poll ? a.edit : a.newPoll}</h2><Back onClick={cancel}/></div>
-    <TextEditor value={form} update={v => update({
+    <TextEditor setTranslating={setTranslating} value={form} update={v => update({
       ...v, options: v.options!, max_choices: Math.min(form.max_choices, v.options!.length)
     })}/>
     <div className="ad-line"/>
@@ -460,6 +538,7 @@ function PollEditor({ poll, cancel, done }: {
       </button>
       <button type="button" disabled={busy} onClick={cancel}>{t.cancel}</button>
     </div>
+    </fieldset>
   </form>
 }
 
@@ -753,23 +832,27 @@ function NoticeEditor({ notice, reply, done, cancel }: {
     title: notice?.title ?? '', body: notice?.body ?? '',
     lang: notice?.lang ?? lang, translations: notice?.translations ?? {},
   }))
+  const [translating, setTranslating] = useState(false)
   const { busy, run, message } = useAction()
   return <form className="ad-card ad-stack" onSubmit={e => {
     e.preventDefault()
+    if (translating) return
     if (reply && !window.confirm(a.privacy + '\n' + a.confirm)) return
     void run(async () => {
       await adminRpc('save_notice', { p_id: notice?.id ?? null, p_data: value })
       done()
     })
   }}>
+    <fieldset className="ad-edit ad-stack" disabled={translating || busy}>
     <h2>{notice ? a.edit : reply ? a.reply : a.newNotice}</h2>
     {reply && <strong className="ad-inset">{a.privacy}</strong>}
-    <TextEditor value={value} update={setValue}/>
+    <TextEditor setTranslating={setTranslating} manualOnly={reply} value={value} update={setValue}/>
     {message}
     <div className="ad-row">
       <button className="ad-primary" disabled={busy}><Send/>{notice ? a.save : a.publish}</button>
       <button type="button" disabled={busy} onClick={cancel}>{t.cancel}</button>
     </div>
+    </fieldset>
   </form>
 }
 

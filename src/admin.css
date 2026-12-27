@@ -212,3 +212,17 @@
     transform: translateY(-2px);
   }
 }
+
+.adm .ad-edit { padding: 0; margin: 0; border: 0; min-inline-size: 0; }
+.adm .ad-auto {
+  padding: 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 18px;
+  background: linear-gradient(115deg,#fff1f6,#f8f4ff);
+}
+.adm .ad-auto progress { display: block; accent-color: var(--ad-rose); width: 100%; height: 9px; margin: 12px 0; }
+.adm .ad-auto [role=status]:not(:empty), .adm .ad-auto [role=alert] { margin-block-start: 8px; font-weight: 800; }
+.adm .ad-auto bdi { color: var(--ad-rose); }
+@media (max-width: 540px) {
+  .adm .ad-auto button { width: 100%; }
+}

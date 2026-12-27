@@ -37,3 +37,8 @@ if (auth.ok) {
 } else {
   console.warn('::warning::Check sign-in options manually in Supabase Authentication.')
 }
+
+const translator = await request('/functions/v1/mot-translate')
+assert.equal(translator.status, 401, 'Translator must reject requests without a login')
+assert.equal((await translator.json()).code, 'denied')
+console.log('Translation endpoint active and anonymous request denied')

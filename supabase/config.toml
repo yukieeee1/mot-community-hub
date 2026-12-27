@@ -1,0 +1,4 @@
+# Validate the bearer token through Auth and public.admin_me in the handler.
+# This supports Supabase signing keys outside the legacy gateway verifier.
+[functions.mot-translate]
+verify_jwt = false

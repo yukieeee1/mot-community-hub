@@ -39,6 +39,28 @@ await withDatabase(async pool => {
       ($3, null, null, true), ($4, null, null, true), ($5, null, null, true),
       ($6, 'pending@example.test', null, false)`, [r5, r4, alice, bob, charlie, pending])
   await pool.query("insert into mot_private.admins values ($1, 'R5')", [r5])
+  const hash = 'a'.repeat(64)
+  for (const uid of [null, alice, r5]) {
+    await assert.rejects(call(uid, 'mot_claim_translation($1,1,false)', hash), { code: '42501' })
+    await assert.rejects(call(uid, 'mot_finish_translation($1,$2,null)', hash, randomUUID()), { code: '42501' })
+  }
+  const claim = async (key, force = false) => (await snapshot(
+    'select public.mot_claim_translation($1,20,$2) as entry', [key, force]))[0].entry
+  const both = await Promise.all([claim(hash), claim(hash)])
+  assert.deepEqual(both.map(r => r.status).sort(), ['busy', 'claimed'])
+  const winner = both.find(r => r.ticket)
+  const finish = async id => (await snapshot('select public.mot_finish_translation($1,$2,$3) as ok',
+    [hash, id, { title: 'test' }]))[0].ok
+  assert.equal(await finish(randomUUID()), false)
+  assert.equal(await finish(winner.ticket), true)
+  assert.equal((await claim(hash)).translation.title, 'test')
+  assert.equal((await claim(hash,true)).status, 'claimed')
+  assert.equal((await snapshot('select units from mot_private.translator_usage'))[0].units, 40)
+  await pool.query('update mot_private.translator_usage set units = 1899980')
+  const last = await Promise.all(['b','c'].map(c => claim(c.repeat(64),true)))
+  assert.deepEqual(last.map(r => r.status).sort(), ['claimed','quota'])
+  console.log('✓ Private translation cache, concurrent reservations and rolling free budget')
+
   const tables = await snapshot(`
     select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'mot_private' and c.relkind = 'r'`)
