@@ -27,7 +27,8 @@ console.log('Private inbox access denied to visitors')
 const auth = await request('/auth/v1/settings', 'GET')
 if (auth.ok) {
   const settings = await auth.json()
-  if (settings.external?.anonymous === true && settings.disable_signup !== true) {
+  const anonymousEnabled = settings.external?.anonymous_users ?? settings.external?.anonymous
+  if (anonymousEnabled === true && settings.disable_signup !== true) {
     console.log('Anonymous sign-in enabled')
   } else {
     console.warn('::warning::Check Allow anonymous sign-ins and new user registration in Supabase Authentication.')
