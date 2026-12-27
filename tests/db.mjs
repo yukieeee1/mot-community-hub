@@ -48,11 +48,11 @@ await withDatabase(async pool => {
     'select public.mot_claim_translation($1,20,$2) as entry', [key, force]))[0].entry
   const both = await Promise.all([claim(hash), claim(hash)])
   assert.deepEqual(both.map(r => r.status).sort(), ['busy', 'claimed'])
-  const winner = both.find(r => r.ticket)
+  const reservation = both.find(r => r.ticket)
   const finish = async id => (await snapshot('select public.mot_finish_translation($1,$2,$3) as ok',
     [hash, id, { title: 'test' }]))[0].ok
   assert.equal(await finish(randomUUID()), false)
-  assert.equal(await finish(winner.ticket), true)
+  assert.equal(await finish(reservation.ticket), true)
   assert.equal((await claim(hash)).translation.title, 'test')
   assert.equal((await claim(hash,true)).status, 'claimed')
   assert.equal((await snapshot('select units from mot_private.translator_usage'))[0].units, 40)
